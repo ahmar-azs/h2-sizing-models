@@ -1,0 +1,240 @@
+<title>Ops Sizing v2 — grounded in Wali's Ops plan</title>
+<style>
+  :root{
+    --ink:#171a15; --paper:#f6f5f0; --card:#fff; --line:#e2e0d6;
+    --muted:#6c7167; --muted-2:#969a8f; --forest:#20321f;
+    --moss:#4a7c46; --moss-soft:rgba(74,124,70,.12);
+    --clay:#b0562a; --clay-soft:rgba(176,86,42,.12);
+    --gold:#a8801c; --gold-soft:rgba(168,128,28,.14);
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;line-height:1.5}
+  header{background:var(--forest);color:#eef0e8}
+  .head-inner{max-width:1200px;margin:0 auto;padding:26px 24px 24px}
+  .eyebrow{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#a9bea0;font-weight:600;margin:0 0 9px}
+  h1{font-size:25px;line-height:1.15;margin:0;font-weight:680;letter-spacing:-.01em;text-wrap:balance}
+  .sub{margin:9px 0 0;color:#c8d2be;font-size:14px;max-width:88ch}
+  .validated{display:inline-flex;align-items:center;gap:7px;margin-top:14px;font-size:12px;color:#c9e6bd;background:rgba(74,124,70,.28);border:1px solid rgba(130,190,120,.32);padding:5px 11px;border-radius:20px;font-weight:500}
+  .validated::before{content:"";width:7px;height:7px;border-radius:50%;background:#7fd66a}
+
+  .wrap{max-width:1200px;margin:0 auto;padding:22px 24px 70px}
+  .presets{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-bottom:20px}
+  .presets .plabel{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-right:4px}
+  .preset{font-size:13px;font-weight:550;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;transition:all .12s}
+  .preset:hover{border-color:var(--moss);color:var(--moss)}
+  .preset.reset{margin-left:auto;color:var(--muted);border-style:dashed}
+  .preset:focus-visible{outline:2px solid var(--moss);outline-offset:2px}
+
+  .grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:22px;align-items:start}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin-bottom:16px}
+  .panel h2{margin:0 0 2px;font-size:15px;font-weight:680;display:flex;align-items:center;gap:9px}
+  .fam-tag{font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;padding:3px 7px;border-radius:5px}
+  .fam-tag.modeled{background:var(--moss-soft);color:var(--moss)}
+  .fam-tag.measured{background:var(--gold-soft);color:var(--gold)}
+  .panel .psub{margin:6px 0 16px;font-size:12.5px;color:var(--muted);line-height:1.5}
+
+  .lv{display:grid;grid-template-columns:1fr 120px 92px;align-items:center;gap:12px;margin:11px 0;padding-bottom:11px;border-bottom:1px solid var(--line)}
+  .lv:last-child{border-bottom:none;padding-bottom:0}
+  .lv .nm{font-size:13px;font-weight:600}
+  .lv .nm small{display:block;font-weight:400;color:var(--muted);font-size:11.5px;margin-top:2px;line-height:1.35}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:3px;background:var(--line);outline:none;cursor:pointer}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--card);border:2px solid var(--moss);cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+  input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--card);border:2px solid var(--moss);cursor:pointer}
+  input[type=range]:focus-visible{outline:2px solid var(--moss);outline-offset:4px}
+  .lv .amt{font-family:var(--mono);font-size:13.5px;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+  .lv .amt small{display:block;font-size:10.5px;font-weight:400;color:var(--muted)}
+  .pct{font-family:var(--mono);font-size:12px;color:var(--muted);text-align:center;font-variant-numeric:tabular-nums}
+
+  .retctl{display:grid;grid-template-columns:1fr 140px 70px;align-items:center;gap:12px;margin:12px 0}
+  .retctl .nm{font-size:13px;font-weight:600}
+  .retctl .v{font-family:var(--mono);font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
+  .retbox{background:#faf9f4;border:1px solid var(--line);border-radius:9px;padding:12px 14px;margin-top:8px;font-size:12.5px;line-height:1.7}
+  .retbox b{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+  .out-hero{background:var(--forest);color:#fff;border-radius:14px;padding:22px 24px;margin-bottom:16px}
+  .out-hero .k{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#a9bea0;font-weight:600}
+  .out-hero .big{font-family:var(--mono);font-size:40px;font-weight:600;font-variant-numeric:tabular-nums;margin:6px 0 2px;letter-spacing:-.01em;line-height:1}
+  .out-hero .h2line{font-size:12.5px;color:#a9bea0;margin-top:2px}
+  .out-hero .h2line b{color:#e7efe1;font-family:var(--mono)}
+  .out-hero .split{display:flex;gap:22px;margin-top:16px;padding-top:15px;border-top:1px solid rgba(255,255,255,.14);flex-wrap:wrap}
+  .out-hero .split div{display:flex;flex-direction:column;gap:2px}
+  .out-hero .split .sk{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#a9bea0;font-weight:600}
+  .out-hero .split .sv{font-family:var(--mono);font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+
+  .out-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px}
+  .out-card h3{margin:0 0 14px;font-size:13px;font-weight:680;letter-spacing:.02em;text-transform:uppercase;color:var(--muted)}
+  .bar-row{display:grid;grid-template-columns:118px 1fr 96px;align-items:center;gap:12px;margin:11px 0}
+  .bar-row .bl{font-size:12.5px;font-weight:550;display:flex;align-items:center;gap:7px}
+  .swatch{width:9px;height:9px;border-radius:2px;flex:none}
+  .bartrack{height:22px;background:#efeee7;border-radius:5px;overflow:hidden}
+  .barfill{height:100%;border-radius:5px;transition:width .18s ease}
+  .bar-row .bv{font-family:var(--mono);font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
+
+  .insight{background:var(--moss-soft);border:1px solid rgba(74,124,70,.28);border-radius:12px;padding:15px 17px;font-size:13px;line-height:1.55}
+  .insight b{color:#2f5a2c}
+  .insight+.insight{margin-top:10px;background:var(--gold-soft);border-color:rgba(168,128,28,.3)}
+  .insight+.insight b{color:#7a5c14}
+  .foot{margin-top:26px;color:var(--muted-2);font-size:11.5px;line-height:1.6}
+  @media(max-width:920px){.grid{grid-template-columns:1fr}.out-hero .big{font-size:34px}h1{font-size:22px}}
+</style>
+
+<header>
+  <div class="head-inner">
+    <p class="eyebrow">Fleek H2 2026 · Objective 2 · Live Working Model · OPS v2</p>
+    <h1>Ops sizing — built on the team's own measured numbers</h1>
+    <p class="sub">Rebuilt from Wali's Ops plan. The retention side no longer uses my assumptions — it uses the team's <b>measured</b> service→retention coefficients (a late first order costs first-time H&amp;P −9.5pts, a WISMO ticket −3.4pts). Three families: cost/margin, service→retention, and cancellation.</p>
+    <span class="validated">Reproduces Wali's headline exactly: ~298 recovered repurchases → +0.6pt retention → $150–300k GMV/yr</span>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="presets">
+    <span class="plabel">Presets</span>
+    <button class="preset" data-preset="committed">Committed only (conservative)</button>
+    <button class="preset" data-preset="realistic">Realistic (30% fix)</button>
+    <button class="preset" data-preset="max">Max potential</button>
+    <button class="preset reset" data-preset="reset">Reset</button>
+  </div>
+
+  <div class="grid">
+    <!-- LEFT: LEVERS -->
+    <div>
+      <div class="panel">
+        <h2>Family 1 · Cost &amp; margin <span class="fam-tag modeled">Modeled £</span></h2>
+        <p class="psub">Shipping/logistics £ recovered — pure margin, flows 1:1 to profit. Each slider = % of the initiative's max sizing you bank. Values are annual run-rate from the Ops plan.</p>
+        <div id="costlevers"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Family 2 · Service → retention <span class="fam-tag measured">Measured</span></h2>
+        <p class="psub">Wali's bottom-up: affected orders × the <i>measured</i> retention hit × how much we fix. Fixing expectations &amp; visibility (not shipping speed) → ~30% is the team's realistic call.</p>
+        <div class="retctl"><span class="nm">Fix rate<small style="font-weight:400;color:var(--muted)">share of the damage we recover</small></span><input type="range" id="fix" min="0" max="100" step="1" value="30"><span class="v"><b id="fix_v">30</b>%</span></div>
+        <div class="retctl"><span class="nm">Recovered-order value<small style="font-weight:400;color:var(--muted)">blended H&P AOV</small></span><input type="range" id="aov" min="400" max="1200" step="25" value="750"><span class="v">$<b id="aov_v">750</b></span></div>
+        <div class="retbox" id="retbox"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Family 3 · Cancellation / fulfilment <span class="fam-tag modeled">Modeled £</span></h2>
+        <p class="psub">Shubham's fulfilment layer — recover GMV lost to early cancellations (~£23.7k/mo from the 10 slowest vendors). Slider = share of that loss recovered.</p>
+        <div class="retctl"><span class="nm">Early-cancellation recovery<small style="font-weight:400;color:var(--muted)">"roughly halved" = 50%</small></span><input type="range" id="canc" min="0" max="100" step="1" value="50"><span class="v"><b id="canc_v">50</b>%</span></div>
+      </div>
+    </div>
+
+    <!-- RIGHT: OUTPUTS -->
+    <div>
+      <div class="out-hero">
+        <div class="k">Incremental Net Revenue — annual run-rate</div>
+        <div class="big" id="nr_annual">$0</div>
+        <div class="h2line">H2 2026 (half year): <b id="nr_h2">$0</b></div>
+        <div class="split">
+          <div><span class="sk">Cost / margin</span><span class="sv" id="s_cost">$0</span></div>
+          <div><span class="sk">Retention</span><span class="sv" id="s_ret">$0</span></div>
+          <div><span class="sk">Cancellation</span><span class="sv" id="s_canc">$0</span></div>
+        </div>
+      </div>
+
+      <div class="out-card">
+        <h3>Where the value comes from (annual NR)</h3>
+        <div class="bar-row"><span class="bl"><span class="swatch" style="background:var(--moss)"></span>Cost / margin</span><div class="bartrack"><div class="barfill" id="bar_cost" style="background:var(--moss);width:0%"></div></div><span class="bv" id="bv_cost">$0</span></div>
+        <div class="bar-row"><span class="bl"><span class="swatch" style="background:var(--gold)"></span>Retention</span><div class="bartrack"><div class="barfill" id="bar_ret" style="background:var(--gold);width:0%"></div></div><span class="bv" id="bv_ret">$0</span></div>
+        <div class="bar-row"><span class="bl"><span class="swatch" style="background:var(--clay)"></span>Cancellation</span><div class="bartrack"><div class="barfill" id="bar_canc" style="background:var(--clay);width:0%"></div></div><span class="bv" id="bv_canc">$0</span></div>
+      </div>
+
+      <div class="insight"><b>Cost levers are pure margin.</b> Every £ recovered on shipping is a full £ of profit — worth ~9× a £ of extra sales, which yields only ~11% margin. That's why Ops's modest-looking £ figures dominate the annual number.</div>
+      <div class="insight"><b>The retention figure is deliberately conservative.</b> The team counts only the one recovered order, not the buyer's future repurchases. The real lifetime value of a saved High H+P buyer (~$2,900/mo) is far higher — treat retention here as a floor, not a ceiling.</div>
+    </div>
+  </div>
+
+  <div class="foot">
+    Source: "Ops H2 Planning — Mugheer" (Wali/Hosh/Adeem/Hassan/Shubham), first tab. Cost £ at GBP/USD 1.27, ~100% margin → Net Revenue. Retention: measured 12-mo coefficients — late first-time H&P −9.5pt, late repeat −2.9pt, WISMO −3.4pt; ~3,800 late first + ~12,500 late repeat + ~7,900 WISMO/yr; ÷53k H&P orders. Sales→NR at 10.8%. Smart Allocation (£0.5M) is directional in this plan (sized in the growth model). Retention here overlaps the CX model — don't sum the two naively.
+  </div>
+</div>
+
+<script>
+(function(){
+  const GBP=1.27, NR_GMV=0.108;
+  const COST=[
+    {id:'dws',   nm:'DWS Machine', sub:'accurate weighing @ PK QC', gbp:170000},
+    {id:'catwv', nm:'Category Weight Variance', sub:'right weight per category', gbp:189000},
+    {id:'eusplit',nm:'EU Zone Split Pricing', sub:'per-country rate cards', gbp:74400},
+    {id:'tpl',   nm:'3PL Contract Revamp', sub:'shared-loss + faster refunds', gbp:21000},
+    {id:'smart', nm:'Smart Allocation', sub:'best-value courier routing · directional', gbp:500000},
+  ];
+  const SEG=[
+    {nm:'Late first-time H&P', vol:3800, e:0.095},
+    {nm:'Late repeat H&P',     vol:12500, e:0.029},
+    {nm:'WISMO tickets',       vol:7900, e:0.034},
+  ];
+  const HP_ORDERS=53000, CANC_ANNUAL=23700*12; // £/yr early-cancellation GMV at risk
+  const g=id=>document.getElementById(id);
+  const fmt=v=>{const a=Math.abs(v),s=v<0?'-':'';if(a>=1e6)return s+'$'+(a/1e6).toFixed(2)+'M';if(a>=1e3)return s+'$'+(a/1e3).toFixed(0)+'K';return s+'$'+a.toFixed(0);};
+  const fmtG=v=>{const a=Math.abs(v);if(a>=1e6)return '£'+(a/1e6).toFixed(2)+'M';if(a>=1e3)return '£'+(a/1e3).toFixed(0)+'K';return '£'+a.toFixed(0);};
+
+  // build cost lever rows
+  g('costlevers').innerHTML = COST.map(c=>`
+    <div class="lv">
+      <span class="nm">${c.nm}<small>${c.sub} · ${fmtG(c.gbp)}/yr max</small></span>
+      <input type="range" id="c_${c.id}" min="0" max="100" step="1" value="100">
+      <span class="amt" id="a_${c.id}">$0<small id="p_${c.id}">100%</small></span>
+    </div>`).join('');
+
+  function compute(){
+    // cost family (annual $, 100% margin => NR 1:1)
+    let cost=0;
+    COST.forEach(c=>{const p=+g('c_'+c.id).value/100; cost += c.gbp*GBP*p;});
+    // retention
+    const fix=+g('fix').value/100, aov=+g('aov').value;
+    let ceiling=0; SEG.forEach(s=>ceiling+=s.vol*s.e);
+    const recovered=ceiling*fix;
+    const pts=recovered/HP_ORDERS*100;
+    const retGMV=recovered*aov;      // annual
+    const retNR=retGMV*NR_GMV;
+    // cancellation
+    const cr=+g('canc').value/100;
+    const cancGMV=CANC_ANNUAL*GBP*cr;   // annual $ GMV recovered
+    const cancNR=cancGMV*NR_GMV;
+    return {cost, recovered, pts, retGMV, retNR, cancGMV, cancNR,
+            totNR: cost+retNR+cancNR};
+  }
+
+  function render(){
+    COST.forEach(c=>{const p=+g('c_'+c.id).value; g('a_'+c.id).firstChild.textContent=fmt(c.gbp*GBP*p/100); g('p_'+c.id).textContent=p+'%';});
+    g('fix_v').textContent=g('fix').value;
+    g('aov_v').textContent=g('aov').value;
+    g('canc_v').textContent=g('canc').value;
+    const r=compute();
+    g('retbox').innerHTML =
+      `Recovered repurchases: <b>${Math.round(r.recovered)}</b>/yr &nbsp;→&nbsp; retention <b>+${r.pts.toFixed(2)}pt</b> (H&P)<br>`+
+      `GMV: <b>${fmt(r.retGMV)}</b>/yr &nbsp;·&nbsp; Net Revenue: <b>${fmt(r.retNR)}</b>/yr`;
+    g('nr_annual').textContent=fmt(r.totNR);
+    g('nr_h2').textContent=fmt(r.totNR/2);
+    g('s_cost').textContent=fmt(r.cost);
+    g('s_ret').textContent=fmt(r.retNR);
+    g('s_canc').textContent=fmt(r.cancNR);
+    const mx=Math.max(r.cost,r.retNR,r.cancNR,1);
+    g('bar_cost').style.width=(r.cost/mx*100)+'%'; g('bv_cost').textContent=fmt(r.cost);
+    g('bar_ret').style.width=(r.retNR/mx*100)+'%'; g('bv_ret').textContent=fmt(r.retNR);
+    g('bar_canc').style.width=(r.cancNR/mx*100)+'%'; g('bv_canc').textContent=fmt(r.cancNR);
+  }
+
+  const P={
+    committed:{cost:{dws:100,catwv:100,eusplit:100,tpl:100,smart:0}, fix:0, canc:0},
+    realistic:{cost:{dws:100,catwv:100,eusplit:100,tpl:100,smart:60}, fix:30, canc:50, aov:750},
+    max:{cost:{dws:100,catwv:100,eusplit:100,tpl:100,smart:100}, fix:100, canc:100, aov:1000},
+    reset:{cost:{dws:100,catwv:100,eusplit:100,tpl:100,smart:100}, fix:30, canc:50, aov:750},
+  };
+  function apply(p){
+    const s=P[p];
+    COST.forEach(c=>{ if(s.cost[c.id]!==undefined) g('c_'+c.id).value=s.cost[c.id]; });
+    if(s.fix!==undefined)g('fix').value=s.fix;
+    if(s.canc!==undefined)g('canc').value=s.canc;
+    if(s.aov!==undefined)g('aov').value=s.aov;
+    render();
+  }
+  document.querySelectorAll('.preset').forEach(b=>b.addEventListener('click',()=>apply(b.dataset.preset)));
+  document.addEventListener('input',e=>{if(e.target.type==='range')render();});
+  render();
+})();
+</script>

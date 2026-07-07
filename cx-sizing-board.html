@@ -1,0 +1,319 @@
+<title>Obj 2 — CX/Ops Retention Sizing Board</title>
+<style>
+  :root{
+    --ink:#161d2b;         /* near-black navy ground for text */
+    --paper:#f7f6f2;       /* warm paper */
+    --card:#ffffff;
+    --line:#e4e1d8;        /* warm hairline */
+    --muted:#6a7180;       /* blue-biased grey */
+    --muted-2:#8b9199;
+    --navy:#1d2b45;        /* header band */
+    --accent:#0f6f68;      /* teal-ink accent */
+    --modeled:#0f6f68;     /* modeled = teal, high trust */
+    --assumed:#b07d18;     /* assumed = amber */
+    --good:#1f7a54;
+    --risk:#b0432c;
+    --chip-bg:#f0eee7;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);
+    -webkit-font-smoothing:antialiased;line-height:1.5}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 24px 72px}
+  .rail{max-width:1120px;margin:0 auto;padding:0 24px}
+
+  /* header */
+  header{background:var(--navy);color:#f4f3ee}
+  .head-inner{max-width:1120px;margin:0 auto;padding:34px 24px 30px}
+  .eyebrow{font-size:11px;letter-spacing:.16em;text-transform:uppercase;
+    color:#9fb0c4;font-weight:600;margin:0 0 12px}
+  h1{font-size:30px;line-height:1.15;margin:0;font-weight:680;letter-spacing:-.01em;
+    text-wrap:balance;max-width:20ch}
+  .sub{margin:12px 0 0;color:#c4ccd8;font-size:15px;max-width:64ch}
+  .headline-figs{display:flex;flex-wrap:wrap;gap:32px;margin-top:26px;
+    padding-top:22px;border-top:1px solid rgba(255,255,255,.14)}
+  .hf{display:flex;flex-direction:column;gap:3px}
+  .hf .k{font-size:11px;letter-spacing:.11em;text-transform:uppercase;color:#93a2b6;font-weight:600}
+  .hf .v{font-family:var(--mono);font-size:23px;font-weight:600;font-variant-numeric:tabular-nums;color:#fff}
+  .hf .v small{font-size:13px;color:#aab7c7;font-weight:500}
+
+  section{margin-top:44px}
+  .sec-label{font-size:12px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--muted);font-weight:700;margin:0 0 4px;display:flex;align-items:center;gap:10px}
+  .sec-label::after{content:"";flex:1;height:1px;background:var(--line)}
+  .sec-note{margin:0 0 20px;color:var(--muted);font-size:13.5px;max-width:70ch}
+
+  /* anchors strip */
+  .anchors{display:grid;grid-template-columns:repeat(5,1fr);gap:1px;background:var(--line);
+    border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .anchor{background:var(--card);padding:14px 16px}
+  .anchor .k{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-2);font-weight:600}
+  .anchor .v{font-family:var(--mono);font-size:18px;font-weight:600;margin-top:5px;font-variant-numeric:tabular-nums}
+
+  /* reckoner cards */
+  .reckoners{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .rk{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;
+    display:flex;flex-direction:column}
+  .rk-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:14px}
+  .rk h3{margin:0;font-size:15.5px;font-weight:650;letter-spacing:-.01em}
+  .rk .lever{font-size:12.5px;color:var(--muted);margin:3px 0 0}
+  .tag{font-size:10px;letter-spacing:.07em;text-transform:uppercase;font-weight:700;
+    padding:4px 8px;border-radius:5px;white-space:nowrap}
+  .tag.modeled{background:rgba(15,111,104,.1);color:var(--modeled)}
+  .tag.assumed{background:rgba(176,125,24,.12);color:var(--assumed)}
+  .tag.cost{background:var(--chip-bg);color:var(--muted)}
+  .rk-figs{margin-top:auto;display:flex;flex-direction:column;gap:9px;padding-top:14px;border-top:1px dashed var(--line)}
+  .rk-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .rk-row .lab{font-size:12.5px;color:var(--muted)}
+  .rk-row .num{font-family:var(--mono);font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+  .rk-row .num.big{font-size:19px}
+  .unit{font-size:11px;color:var(--muted-2);font-weight:500}
+
+  /* table */
+  .tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+  table{border-collapse:collapse;width:100%;min-width:820px}
+  thead th{font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);
+    font-weight:700;text-align:left;padding:13px 16px;border-bottom:1.5px solid var(--line);background:#fcfbf8}
+  thead th.num,tbody td.num{text-align:right;font-variant-numeric:tabular-nums;font-family:var(--mono)}
+  tbody td{padding:14px 16px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:top}
+  tbody tr:last-child td{border-bottom:none}
+  tbody tr.total td{background:#fbfaf6;font-weight:600}
+  .th-name{font-weight:650;letter-spacing:-.005em}
+  .th-lever{font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.45}
+  .assump{font-family:var(--mono);font-size:12.5px;color:var(--ink);white-space:nowrap}
+  .nr{font-family:var(--mono);font-weight:600;font-size:14.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .nr .arrow{color:var(--muted-2);font-weight:400}
+  .conf{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600}
+  .dot{width:8px;height:8px;border-radius:50%;flex:none}
+  .dot.hi{background:var(--modeled)}
+  .dot.md{background:var(--assumed)}
+  .dot.lo{background:var(--muted-2)}
+  .tagcell .tag{font-size:9.5px;padding:3px 7px}
+
+  /* two-col lower */
+  .lower{display:grid;grid-template-columns:1.15fr .85fr;gap:24px;align-items:start}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px}
+  .panel h3{margin:0 0 4px;font-size:16px;font-weight:650}
+  .panel .psub{margin:0 0 16px;font-size:13px;color:var(--muted)}
+  .q{display:flex;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}
+  .q:last-child{border-bottom:none;padding-bottom:0}
+  .q:first-of-type{padding-top:0}
+  .q .marker{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--risk);
+    flex:none;width:22px;padding-top:1px}
+  .q .marker.warn{color:var(--assumed)}
+  .q .qbody{font-size:13.5px;line-height:1.5}
+  .q .qbody b{font-weight:650}
+  .method{list-style:none;margin:0;padding:0;counter-reset:m}
+  .method li{position:relative;padding:0 0 15px 34px;counter-increment:m;font-size:13.5px;line-height:1.5}
+  .method li::before{content:counter(m);position:absolute;left:0;top:-1px;width:23px;height:23px;
+    border-radius:50%;background:var(--navy);color:#fff;font-family:var(--mono);font-size:12px;
+    font-weight:600;display:flex;align-items:center;justify-content:center}
+  .method li:last-child{padding-bottom:0}
+  .method li b{font-weight:650}
+
+  .foot{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);
+    color:var(--muted-2);font-size:12px;line-height:1.6}
+  .legend{display:flex;flex-wrap:wrap;gap:18px;margin-bottom:10px}
+  .legend span{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--muted)}
+
+  @media(max-width:860px){
+    .reckoners{grid-template-columns:1fr}
+    .anchors{grid-template-columns:repeat(2,1fr)}
+    .lower{grid-template-columns:1fr}
+    h1{font-size:25px}
+  }
+</style>
+
+<header>
+  <div class="head-inner">
+    <p class="eyebrow">Fleek H2 2026 · Objective 2 · Retention Session Prep</p>
+    <h1>Dollar-sizing the CX &amp; Ops retention initiatives</h1>
+    <p class="sub">Themes T7–T12 mapped to the growth model's levers. Every figure traces to the
+      plan-of-record (2× plan) in <b>Growth&nbsp;v2 → CP</b>. Ranges are base → aggressive for H2&nbsp;2026 (Jul–Dec).</p>
+    <div class="headline-figs">
+      <div class="hf"><span class="k">Combined H2 Net Revenue</span><span class="v">$208K <small>→ $514K</small></span></div>
+      <div class="hf"><span class="k">Combined GMV / NMV recovered</span><span class="v">$1.79M <small>→ $4.46M</small></span></div>
+      <div class="hf"><span class="k">Themes sized</span><span class="v">5 <small>of 6 (T10 qualitative)</small></span></div>
+      <div class="hf"><span class="k">Modeled vs assumed</span><span class="v">1 <small>modeled · 4 assumed</small></span></div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <section>
+    <p class="sec-label">Model anchors — H2 2026, plan of record</p>
+    <p class="sec-note">The base the levers act on. Pulled from the CP tab (the live P&amp;L engine; the Income Statement mirrors it).</p>
+    <div class="anchors">
+      <div class="anchor"><div class="k">Total GMV (incl Ent)</div><div class="v">$38.2M</div></div>
+      <div class="anchor"><div class="k">Repeat / existing GMV</div><div class="v">$23.5M</div></div>
+      <div class="anchor"><div class="k">NMV</div><div class="v">$30.7M</div></div>
+      <div class="anchor"><div class="k">Net Revenue</div><div class="v">$4.13M</div></div>
+      <div class="anchor"><div class="k">Take rate (NR/NMV)</div><div class="v">13.3%</div></div>
+    </div>
+  </section>
+
+  <section>
+    <p class="sec-label">The three ready-reckoners</p>
+    <p class="sec-note">Convert any lever movement into dollars. Only cancellation is a clean formula in the model; retention
+      and cost each require one stated assumption to bridge the metric to GMV.</p>
+    <div class="reckoners">
+
+      <div class="rk">
+        <div class="rk-top">
+          <div><h3>A · Cancellation rate</h3><p class="lever">Direct chain: GMV → NMV → Net Revenue</p></div>
+          <span class="tag modeled">Modeled</span>
+        </div>
+        <div class="rk-figs">
+          <div class="rk-row"><span class="lab">per 1.0pt reduction</span><span class="num big">$382K <span class="unit">NMV</span></span></div>
+          <div class="rk-row"><span class="lab">→ Net Revenue</span><span class="num">$51K</span></div>
+          <div class="rk-row"><span class="lab">annualized (Dec run-rate)</span><span class="num">$849K <span class="unit">/pt/yr</span></span></div>
+        </div>
+      </div>
+
+      <div class="rk">
+        <div class="rk-top">
+          <div><h3>B · GMV retention</h3><p class="lever">Relative lift on repeat GMV base</p></div>
+          <span class="tag assumed">Assumed</span>
+        </div>
+        <div class="rk-figs">
+          <div class="rk-row"><span class="lab">per +1% relative</span><span class="num big">$235K <span class="unit">GMV</span></span></div>
+          <div class="rk-row"><span class="lab">→ Net Revenue</span><span class="num">$25K</span></div>
+          <div class="rk-row"><span class="lab">per +1 retained buyer/mo</span><span class="num">$1,235 <span class="unit">GMV</span></span></div>
+        </div>
+      </div>
+
+      <div class="rk">
+        <div class="rk-top">
+          <div><h3>C · CX support cost</h3><p class="lever">Ticket volume × variable agent cost</p></div>
+          <span class="tag cost">Cost</span>
+        </div>
+        <div class="rk-figs">
+          <div class="rk-row"><span class="lab">variable cost / ticket</span><span class="num big">~$0.89</span></div>
+          <div class="rk-row"><span class="lab">WISMO 4.3%→3.0% saving</span><span class="num">~$2.4K</span></div>
+          <div class="rk-row"><span class="lab">total support run-rate</span><span class="num">~$220K/yr</span></div>
+        </div>
+      </div>
+
+    </div>
+    <p class="sec-note" style="margin-top:14px">Reckoner C is deliberately included to make a point: CX support is cheap, so
+      <b>the cost-savings angle is immaterial</b>. These initiatives earn their keep through retention (Reckoner&nbsp;B), not deflection.</p>
+  </section>
+
+  <section>
+    <p class="sec-label">Per-theme sizing</p>
+    <p class="sec-note">Retention assumptions are standalone; the combined line applies a 35% overlap haircut because
+      T7–T11 partly touch the same post-order experience for the same buyers.</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Theme &amp; lever</th>
+            <th>Assumption (base → agg)</th>
+            <th class="num">H2 Net Revenue</th>
+            <th>Confidence</th>
+            <th>Basis</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><div class="th-name">T7 · Support quality</div><div class="th-lever">CSAT 77→83, NPS 43→55, contact-coverage 24→35% → retention</div></td>
+            <td><span class="assump">+2% → +5% rel</span></td>
+            <td class="num"><span class="nr">$51K <span class="arrow">→</span> $127K</span></td>
+            <td><span class="conf"><span class="dot md"></span>Medium</span></td>
+            <td class="tagcell"><span class="tag assumed">Assumed</span></td>
+          </tr>
+          <tr>
+            <td><div class="th-name">T8 · Resolution speed + AI + silent-buyer outreach</div><div class="th-lever">P90 5.44d→3d, AI resolution 24→60%, rescue churning buyers</div></td>
+            <td><span class="assump">+3% → +7% rel</span></td>
+            <td class="num"><span class="nr">$76K <span class="arrow">→</span> $177K</span></td>
+            <td><span class="conf"><span class="dot md"></span>Medium</span></td>
+            <td class="tagcell"><span class="tag assumed">Assumed</span></td>
+          </tr>
+          <tr>
+            <td><div class="th-name">T9 · Buyer education / PQ</div><div class="th-lever">Grading guide (5× CVR on clickers), PQ contact 5.3%→&lt;5%</div></td>
+            <td><span class="assump">+1% → +3% rel</span></td>
+            <td class="num"><span class="nr">$25K <span class="arrow">→</span> $76K</span></td>
+            <td><span class="conf"><span class="dot md"></span>Medium</span></td>
+            <td class="tagcell"><span class="tag assumed">Assumed</span></td>
+          </tr>
+          <tr>
+            <td><div class="th-name">T11 · Lifecycle CRM / winback</div><div class="th-lever">Reactivation of churned buyers → incremental repeat GMV</div></td>
+            <td><span class="assump">+2% → +6% rel</span></td>
+            <td class="num"><span class="nr">$51K <span class="arrow">→</span> $152K</span></td>
+            <td><span class="conf"><span class="dot md"></span>Medium</span></td>
+            <td class="tagcell"><span class="tag assumed">Assumed</span></td>
+          </tr>
+          <tr>
+            <td><div class="th-name">T12 · Cancellation / counterfeit / leakage</div><div class="th-lever">Seller-driven cancellation rate ↓ (+ off-platform recapture, unsized)</div></td>
+            <td><span class="assump">1.5pt → 3.3pt</span></td>
+            <td class="num"><span class="nr">$76K <span class="arrow">→</span> $168K</span></td>
+            <td><span class="conf"><span class="dot hi"></span>High</span></td>
+            <td class="tagcell"><span class="tag modeled">Modeled</span></td>
+          </tr>
+          <tr>
+            <td><div class="th-name">T10 · Community incubation</div><div class="th-lever">Discord 520→1,000 — no GMV mechanism in model</div></td>
+            <td><span class="assump" style="color:var(--muted-2)">not sized</span></td>
+            <td class="num"><span class="nr" style="color:var(--muted-2)">qualitative</span></td>
+            <td><span class="conf"><span class="dot lo"></span>—</span></td>
+            <td class="tagcell"><span class="tag cost">N/A</span></td>
+          </tr>
+          <tr class="total">
+            <td><div class="th-name">Combined H2 2026</div><div class="th-lever">Retention themes after 35% overlap haircut, + T12 cancellation</div></td>
+            <td><span class="assump">—</span></td>
+            <td class="num"><span class="nr">$208K <span class="arrow">→</span> $514K</span></td>
+            <td><span class="conf"><span class="dot md"></span>Blended</span></td>
+            <td class="tagcell"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="lower">
+    <div class="panel">
+      <h3>Methodology</h3>
+      <p class="psub">How each initiative reaches a dollar. Repeatable for any new initiative on the list.</p>
+      <ol class="method">
+        <li><b>Classify by lever.</b> Cancellation rate (direct), GMV retention (repeat-buyer volume), or CX cost. Some themes touch two.</li>
+        <li><b>Direct levers compute exactly.</b> Cancellation flows GMV → NMV → Net Revenue through the model's own ratios — no assumption needed.</li>
+        <li><b>Indirect levers need one stated bridge.</b> CSAT / resolution-time / contact-rate have no formula linking them to retention — so we assume a relative retention lift, sized base → aggressive, and label it Assumed.</li>
+        <li><b>Prefer embedded evidence over generic elasticity.</b> T8 has measured "GMV retention on support" (30-day 58.7%); T9 has grading-guide 5× CVR. Use those before a guessed number.</li>
+        <li><b>Haircut for overlap.</b> Don't sum retention themes naively — they share buyers and experience. 35% haircut on the stack.</li>
+      </ol>
+    </div>
+
+    <div class="panel">
+      <h3>Resolve in the room</h3>
+      <p class="psub">Four things that move the numbers materially.</p>
+      <div class="q">
+        <span class="marker">!</span>
+        <div class="qbody"><b>Cancellation baseline mismatch.</b> Model assumes 12% (Jul–Nov) stepping to 8% (Dec). OKR cites 8.3%→5.0%. Is T12 beating an already-assumed 8%, or is the model already crediting it? ~3pt swing either way.</div>
+      </div>
+      <div class="q">
+        <span class="marker warn">?</span>
+        <div class="qbody"><b>CSAT → retention elasticity is unproven.</b> The four Assumed rows rest on it. Does CX have historical correlation (QBR data) to replace the guess?</div>
+      </div>
+      <div class="q">
+        <span class="marker warn">?</span>
+        <div class="qbody"><b>T3 CRM double-count.</b> The sheet already flags "DEDUP PENDING" — Marketing and AM both size the same CRM programme. Confirm before T11 is added on top.</div>
+      </div>
+      <div class="q">
+        <span class="marker warn">?</span>
+        <div class="qbody"><b>T10 &amp; off-platform recapture.</b> No GMV mechanism in the model. Size only if we can anchor a leakage estimate.</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="foot">
+    <div class="legend">
+      <span><span class="dot hi" style="width:9px;height:9px"></span> <b>Modeled</b> — computed from the model's own ratios</span>
+      <span><span class="dot md" style="width:9px;height:9px"></span> <b>Assumed</b> — one stated bridge, base→aggressive</span>
+      <span><span class="dot lo" style="width:9px;height:9px"></span> <b>Not sized</b> — no mechanism in this model</span>
+    </div>
+    Source: “Fleek Financial Model 2026 — v2 working copy”, tabs Growth v2 (plan of record) → CP → Income Statement, and Ops &amp; CX costs.
+    OKR themes from “Fleek H2 2026 OKRs — SLT Template”, Obj2. All figures USD, H2 2026 (Jul–Dec) unless annualized. Base case tab is the shelved momentum scenario and feeds nothing downstream.
+  </div>
+
+</div>

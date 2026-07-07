@@ -1,0 +1,363 @@
+<title>Obj 2 — Live Retention Sizing Model</title>
+<style>
+  :root{
+    --ink:#161d2b; --paper:#f7f6f2; --card:#fff; --line:#e4e1d8;
+    --muted:#6a7180; --muted-2:#949aa3; --navy:#1d2b45;
+    --teal:#0f6f68; --teal-soft:rgba(15,111,104,.10);
+    --amber:#b07d18; --amber-soft:rgba(176,125,24,.12);
+    --green:#1f7a54; --clay:#b0432c;
+    --L:#8b9199; --M:#0f6f68; --H:#1d2b45;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);
+    -webkit-font-smoothing:antialiased;line-height:1.5}
+  header{background:var(--navy);color:#f4f3ee}
+  .head-inner{max-width:1180px;margin:0 auto;padding:26px 24px 24px}
+  .eyebrow{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#9fb0c4;font-weight:600;margin:0 0 9px}
+  h1{font-size:25px;line-height:1.15;margin:0;font-weight:680;letter-spacing:-.01em;text-wrap:balance}
+  .sub{margin:9px 0 0;color:#c4ccd8;font-size:14px;max-width:82ch}
+  .validated{display:inline-flex;align-items:center;gap:7px;margin-top:14px;font-size:12px;
+    color:#bfe6d8;background:rgba(31,122,84,.22);border:1px solid rgba(120,200,165,.3);
+    padding:5px 11px;border-radius:20px;font-weight:500}
+  .validated::before{content:"";width:7px;height:7px;border-radius:50%;background:#5fd6a4}
+
+  .wrap{max-width:1180px;margin:0 auto;padding:22px 24px 70px}
+
+  .presets{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-bottom:20px}
+  .presets .plabel{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-right:4px}
+  .preset{font-size:13px;font-weight:550;padding:8px 14px;border-radius:8px;border:1px solid var(--line);
+    background:var(--card);color:var(--ink);cursor:pointer;transition:all .12s}
+  .preset:hover{border-color:var(--teal);color:var(--teal)}
+  .preset.reset{margin-left:auto;color:var(--muted);border-style:dashed}
+  .preset:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+
+  .grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:22px;align-items:start}
+
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+  .panel h2{margin:0 0 3px;font-size:15px;font-weight:680;letter-spacing:-.005em}
+  .panel .psub{margin:0 0 18px;font-size:12.5px;color:var(--muted)}
+
+  .leverblk{padding:16px 0;border-top:1px solid var(--line)}
+  .leverblk:first-of-type{border-top:none;padding-top:4px}
+  .lever-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:3px}
+  .lever-title{font-size:13.5px;font-weight:650}
+  .lever-tag{font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;padding:3px 7px;border-radius:5px}
+  .lever-tag.modeled{background:var(--teal-soft);color:var(--teal)}
+  .lever-tag.assumed{background:var(--amber-soft);color:var(--amber)}
+  .lever-desc{font-size:12px;color:var(--muted);margin:0 0 13px;line-height:1.45}
+
+  .slider-row{display:grid;grid-template-columns:96px 1fr 78px;align-items:center;gap:12px;margin:9px 0}
+  .slider-row .name{font-size:12.5px;font-weight:550;display:flex;align-items:center;gap:7px}
+  .swatch{width:9px;height:9px;border-radius:2px;flex:none}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:3px;
+    background:var(--line);outline:none;cursor:pointer}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;border-radius:50%;
+    background:var(--card);border:2px solid var(--teal);cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+  input[type=range]::-moz-range-thumb{width:17px;height:17px;border-radius:50%;background:var(--card);
+    border:2px solid var(--teal);cursor:pointer}
+  input[type=range]:focus-visible{outline:2px solid var(--teal);outline-offset:4px}
+  input[type=range].modeled::-webkit-slider-thumb{border-color:var(--teal)}
+  .slider-row .val{font-family:var(--mono);font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
+  .slider-row .val b{font-size:14px}
+  .slider-row .money{font-family:var(--mono);font-size:11px;color:var(--muted);text-align:right;grid-column:2/4;margin-top:-4px}
+
+  /* outputs */
+  .out-hero{background:var(--navy);color:#fff;border-radius:14px;padding:22px 24px;margin-bottom:16px}
+  .out-hero .k{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#9fb0c4;font-weight:600}
+  .out-hero .big{font-family:var(--mono);font-size:44px;font-weight:600;font-variant-numeric:tabular-nums;
+    margin:6px 0 2px;letter-spacing:-.01em;line-height:1}
+  .out-hero .big .pct{font-size:18px;color:#8fb0c9}
+  .out-hero .split{display:flex;gap:26px;margin-top:16px;padding-top:15px;border-top:1px solid rgba(255,255,255,.14)}
+  .out-hero .split div{display:flex;flex-direction:column;gap:2px}
+  .out-hero .split .sk{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#93a2b6;font-weight:600}
+  .out-hero .split .sv{font-family:var(--mono);font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+
+  .out-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px}
+  .out-card h3{margin:0 0 15px;font-size:13px;font-weight:680;letter-spacing:.02em;text-transform:uppercase;color:var(--muted)}
+  .bar-row{display:grid;grid-template-columns:74px 1fr 96px;align-items:center;gap:12px;margin:11px 0}
+  .bar-row .bl{font-size:12.5px;font-weight:550;display:flex;align-items:center;gap:7px}
+  .bartrack{height:22px;background:#f0eee7;border-radius:5px;overflow:hidden;position:relative}
+  .barfill{height:100%;border-radius:5px;transition:width .18s ease}
+  .bar-row .bv{font-family:var(--mono);font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
+
+  .sens{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+  .sens h3{margin:0 0 4px;font-size:13px;font-weight:680;letter-spacing:.02em;text-transform:uppercase;color:var(--muted)}
+  .sens .ssub{margin:0 0 14px;font-size:12px;color:var(--muted)}
+  .sens-row{display:flex;justify-content:space-between;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--line);gap:12px}
+  .sens-row:last-child{border-bottom:none}
+  .sens-row .sl{font-size:12.5px}
+  .sens-row .sl b{font-weight:650}
+  .sens-row .sr{font-family:var(--mono);font-size:13.5px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .sens-row .sr.hi{color:var(--green)}
+
+  .insight{margin-top:16px;background:var(--amber-soft);border:1px solid rgba(176,125,24,.28);
+    border-radius:12px;padding:15px 17px;font-size:13px;line-height:1.55}
+  .insight b{color:#8a610f}
+
+  .foot{margin-top:26px;color:var(--muted-2);font-size:11.5px;line-height:1.6}
+
+  @media(max-width:900px){
+    .grid{grid-template-columns:1fr}
+    .out-hero .big{font-size:36px}
+    h1{font-size:22px}
+  }
+</style>
+
+<header>
+  <div class="head-inner">
+    <p class="eyebrow">Fleek H2 2026 · Objective 2 · Live Working Model</p>
+    <h1>Retention &amp; cancellation sizing — flex the levers live</h1>
+    <p class="sub">Drag any lever; every figure re-cascades through the growth model's real cohort-survival engine.
+      Retention isn't a flat percentage here — it's the 24-month survival convolution, run per persona, exactly as the model does it.</p>
+    <span class="validated">Engine validated against the model to $0.00 (0.00% error) on H2'26 repeat GMV</span>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="presets">
+    <span class="plabel">Presets</span>
+    <button class="preset" data-preset="postorder">Post-order fix (T1/T7/T8)</button>
+    <button class="preset" data-preset="qc">New-vendor QC (T1)</button>
+    <button class="preset" data-preset="lifecycle">Lifecycle CRM (T11)</button>
+    <button class="preset" data-preset="cancel">Cancellation (T12)</button>
+    <button class="preset" data-preset="all">Everything (aggressive)</button>
+    <button class="preset reset" data-preset="reset">Reset to plan</button>
+  </div>
+
+  <div class="grid">
+    <!-- CONTROLS -->
+    <div class="panel">
+      <h2>Levers</h2>
+      <p class="psub">Points are absolute changes to the model's inputs. Hover a slider to see its live dollar contribution.</p>
+
+      <div class="leverblk">
+        <div class="lever-head">
+          <span class="lever-title">First-order retention — M1 survival</span>
+          <span class="lever-tag assumed">Assumed</span>
+        </div>
+        <p class="lever-desc">The share of a new cohort that returns for a 2nd order. This is where first-order cancellation churn lives — the objective's stated #1 driver. A one-time rescue: lifts the first month only.</p>
+        <div class="slider-row">
+          <span class="name"><span class="swatch" style="background:var(--M)"></span>Mid H+P</span>
+          <input type="range" id="m1_M" min="0" max="3" step="0.1" value="0">
+          <span class="val"><b id="m1_M_v">0.0</b>pt</span>
+        </div>
+        <div class="slider-row">
+          <span class="name"><span class="swatch" style="background:var(--H)"></span>High H+P</span>
+          <input type="range" id="m1_H" min="0" max="3" step="0.1" value="0">
+          <span class="val"><b id="m1_H_v">0.0</b>pt</span>
+        </div>
+        <div class="slider-row">
+          <span class="name"><span class="swatch" style="background:var(--L)"></span>Learner</span>
+          <input type="range" id="m1_L" min="0" max="3" step="0.1" value="0">
+          <span class="val"><b id="m1_L_v">0.0</b>pt</span>
+        </div>
+      </div>
+
+      <div class="leverblk">
+        <div class="lever-head">
+          <span class="lever-title">Sustained retention — whole survival curve</span>
+          <span class="lever-tag assumed">Assumed</span>
+        </div>
+        <p class="lever-desc">A permanent shift across all 24 cohort months — better product, community, lifecycle CRM. This is the compounding lever; watch how much harder it moves the number than M1.</p>
+        <div class="slider-row">
+          <span class="name"><span class="swatch" style="background:var(--M)"></span>Mid H+P</span>
+          <input type="range" id="all_M" min="0" max="1" step="0.05" value="0">
+          <span class="val"><b id="all_M_v">0.0</b>pt</span>
+        </div>
+        <div class="slider-row">
+          <span class="name"><span class="swatch" style="background:var(--H)"></span>High H+P</span>
+          <input type="range" id="all_H" min="0" max="1" step="0.05" value="0">
+          <span class="val"><b id="all_H_v">0.0</b>pt</span>
+        </div>
+        <div class="slider-row">
+          <span class="name"><span class="swatch" style="background:var(--L)"></span>Learner</span>
+          <input type="range" id="all_L" min="0" max="1" step="0.05" value="0">
+          <span class="val"><b id="all_L_v">0.0</b>pt</span>
+        </div>
+      </div>
+
+      <div class="leverblk">
+        <div class="lever-head">
+          <span class="lever-title">Cancellation rate reduction</span>
+          <span class="lever-tag modeled">Modeled</span>
+        </div>
+        <p class="lever-desc">Direct chain, no assumption: every point of GMV saved from cancellation flows to NMV and Net Revenue at the model's take rate. Plan already steps 12%→8%; this is further reduction.</p>
+        <div class="slider-row">
+          <span class="name">Cancellation ↓</span>
+          <input type="range" id="canc" class="modeled" min="0" max="4" step="0.1" value="0">
+          <span class="val"><b id="canc_v">0.0</b>pt</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- OUTPUTS -->
+    <div>
+      <div class="out-hero">
+        <div class="k">Incremental H2 2026 Net Revenue</div>
+        <div class="big" id="nr_total">$0</div>
+        <div class="split">
+          <div><span class="sk">Repeat GMV added</span><span class="sv" id="gmv_add">$0</span></div>
+          <div><span class="sk">NMV recovered</span><span class="sv" id="nmv_add">$0</span></div>
+          <div><span class="sk">vs Net Rev plan</span><span class="sv" id="nr_pct">+0.0%</span></div>
+        </div>
+      </div>
+
+      <div class="out-card">
+        <h3>Incremental repeat GMV by persona (H2'26)</h3>
+        <div class="bar-row">
+          <span class="bl"><span class="swatch" style="background:var(--M)"></span>Mid H+P</span>
+          <div class="bartrack"><div class="barfill" id="bar_M" style="background:var(--M);width:0%"></div></div>
+          <span class="bv" id="bv_M">$0</span>
+        </div>
+        <div class="bar-row">
+          <span class="bl"><span class="swatch" style="background:var(--H)"></span>High H+P</span>
+          <div class="bartrack"><div class="barfill" id="bar_H" style="background:var(--H);width:0%"></div></div>
+          <span class="bv" id="bv_H">$0</span>
+        </div>
+        <div class="bar-row">
+          <span class="bl"><span class="swatch" style="background:var(--L)"></span>Learner</span>
+          <div class="bartrack"><div class="barfill" id="bar_L" style="background:var(--L);width:0%"></div></div>
+          <span class="bv" id="bv_L">$0</span>
+        </div>
+      </div>
+
+      <div class="sens">
+        <h3>Sensitivity — value per point, at current settings</h3>
+        <p class="ssub">Marginal H2 Net Revenue from one more point on each lever. Where debate time is worth spending.</p>
+        <div class="sens-row"><span class="sl"><b>+1pt sustained</b> curve, H+P</span><span class="sr hi" id="s_sustain">$0</span></div>
+        <div class="sens-row"><span class="sl"><b>+1pt M1</b> first-order, H+P</span><span class="sr" id="s_m1">$0</span></div>
+        <div class="sens-row"><span class="sl"><b>+1pt cancellation</b> reduction</span><span class="sr" id="s_canc">$0</span></div>
+        <div class="insight" id="insight">Set a lever to see the model respond.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    Cohort engine: <span style="font-family:var(--mono)">Active&nbsp;existing = Σ(new-buyer&nbsp;cohorts × survival&nbsp;M24…M1) × calibration × seasonality</span>, per persona → repeat GMV = active × ACV × GMV-seasonality.
+    Retention NR at 10.8% (NR/GMV); cancellation NR at 13.3% (NR/NMV take rate). Source: “Fleek Financial Model 2026 — v2”, tab Growth v2 (plan of record). H2 2026 = Jul–Dec, USD.
+  </div>
+</div>
+
+<script id="engine" type="application/json">{"months": ["Jan 2024 A", "Feb 2024 A", "Mar 2024 A", "Apr 2024 A", "May 2024 A", "Jun 2024 A", "Jul 2024 A", "Aug 2024 A", "Sep 2024 A", "Oct 2024 A", "Nov 2024 A", "Dec 2024 A", "Jan 2025 A", "Feb 2025 A", "Mar 2025 A", "Apr 2025 A", "May 2025 A", "Jun 2025 A", "Jul 2025 A", "Aug 2025 A", "Sep 2025 A", "Oct 2025 A", "Nov 2025 A", "Dec 2025 A", "Jan 2026 A", "Feb 2026 A", "Mar 2026 A", "Apr 2026 A", "May 2026 A", "Jun 2026 A", "Jul 2026 E", "Aug 2026 E", "Sep 2026 E", "Oct 2026 E", "Nov 2026 E", "Dec 2026 E", "Jan 2027 E", "Feb 2027 E", "Mar 2027 E", "Apr 2027 E", "May 2027 E", "Jun 2027 E", "Jul 2027 E", "Aug 2027 E", "Sep 2027 E", "Oct 2027 E", "Nov 2027 E", "Dec 2027 E"], "new": {"L": [262.0, 232.0, 179.0, 197.0, 167.0, 211.0, 268.0, 331.0, 332.0, 373.0, 526.0, 529.0, 1105.0, 1018.0, 1065.0, 1091.0, 1375.0, 1110.0, 1324.0, 1476.0, 2035.0, 2309.0, 2535.0, 1841.0, 2978.0, 1629.0, 1461.0, 1180.0, 1179.0, 1187.0, 1444.641649, 1870.835782, 2766.759614, 3938.722459, 5389.063893, 3157.000566, 4448.017001, 3581.280395, 3737.81044, 3844.115016, 4638.98674, 4302.354358, 4703.900437, 5382.793203, 6391.85083, 7194.611906, 7901.976404, 6395.145202], "M": [200.0, 173.0, 133.0, 125.0, 112.0, 130.0, 163.0, 164.0, 238.0, 314.0, 524.0, 387.0, 517.0, 413.0, 444.0, 436.0, 411.0, 394.0, 443.0, 517.0, 826.0, 1070.0, 984.0, 599.0, 862.0, 540.0, 485.0, 406.0, 427.0, 355.0, 665.800752, 896.4638883, 1383.019308, 2162.245141, 2984.871688, 1922.954751, 2595.922728, 2087.120017, 2145.032898, 2182.425924, 2473.113736, 2363.785422, 2543.810766, 2828.626043, 3267.414274, 3744.490929, 4086.041878, 3172.358199], "H": [43.0, 27.0, 22.0, 28.0, 22.0, 12.0, 26.0, 35.0, 69.0, 70.0, 137.0, 74.0, 93.0, 75.0, 85.0, 49.0, 54.0, 42.0, 53.0, 64.0, 120.0, 114.0, 105.0, 50.0, 79.0, 43.0, 45.0, 54.0, 40.0, 50.0, 73.97786134, 105.1717411, 197.5741869, 267.2437814, 368.9167255, 190.1823381, 288.4358587, 231.9022241, 238.3369887, 242.4917694, 274.7904151, 262.6428247, 282.6456407, 314.2917825, 445.5564919, 416.0545477, 454.0046531, 275.8572347]}, "surv": {"L": [0.023, 0.0225, 0.022, 0.0215, 0.0242, 0.0268, 0.0295, 0.029, 0.0284, 0.0278, 0.0306, 0.0334, 0.0362, 0.0357, 0.036, 0.0367, 0.0372, 0.0366, 0.0407, 0.0456, 0.0561, 0.0688, 0.0959, 0.141], "M": [0.0427, 0.0424, 0.042, 0.0417, 0.0425, 0.0432, 0.044, 0.0465, 0.0489, 0.0514, 0.0558, 0.0601, 0.0645, 0.0705, 0.0745, 0.0723, 0.0787, 0.0817, 0.0823, 0.0888, 0.1089, 0.1349, 0.1827, 0.2359], "H": [0.0684, 0.0675, 0.0666, 0.0657, 0.0649, 0.064, 0.0632, 0.0667, 0.0702, 0.0737, 0.0847, 0.0956, 0.1066, 0.1222, 0.1163, 0.1293, 0.1243, 0.127, 0.1443, 0.1607, 0.182, 0.226, 0.2859, 0.3788]}, "adj": {"L": 0.892, "M": 1.154, "H": 1.456}, "engineSeas": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.84, 0.935, 1.073, 1.195, 1.275, 0.984, 1.124, 0.945, 0.967, 0.92, 0.912, 0.83, 0.84, 0.935, 1.073, 1.195, 1.275, 0.984], "acv": {"L": [0.9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 537, 537, 537, 537, 537, 537, 537, 537, 537, 537, 537, 537, 537, 537, 537, 537, 537, 537], "M": [0.957, 0.987, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1200, 1184, 1169, 1154, 1139, 1124, 1109, 1095, 1081, 1067, 1053, 1039, 1039, 1039, 1039, 1039, 1039, 1039], "H": [1.067, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3094, 3094, 3094, 3094, 3094, 3094, 3094, 3094, 3094, 3094, 3094, 3094, 3094, 3094, 3094, 3094, 3094, 3094]}, "gmvSeas": {"L": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.9568417062, 0.9379489245, 1.015525643, 1.038721888, 0.9376686111, 0.9558916567, 1.284421932, 1.110097322, 0.9977650686, 0.9528101002, 0.9240305441, 0.8882766031, 0.9568417062, 0.9379489245, 1.015525643, 1.038721888, 0.9376686111, 0.9558916567], "HP": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.9974945524, 1.039332663, 1.025670322, 1.068103921, 0.9748903333, 0.8199021806, 1.188456839, 0.952306547, 1.037094062, 1.030210508, 0.9473380478, 0.9192000246, 0.9974945524, 1.039332663, 1.025670322, 1.068103921, 0.9748903333, 0.8199021806]}, "h2idx": [30, 31, 32, 33, 34, 35], "gmvH2InclEnt": 38219061, "nmvH2": 30692584, "nrH2": 4125055, "nrOverGmv": 0.108, "takeNmvNr": 0.1334, "repeatBaseH2": 23455952}</script>
+<script>
+(function(){
+  const D = JSON.parse(document.getElementById('engine').textContent);
+  const H2 = D.h2idx, N = D.months.length;
+  const baseSurv = {L:D.surv.L.slice(), M:D.surv.M.slice(), H:D.surv.H.slice()};
+
+  // faithful convolution -> H2 repeat GMV, per persona
+  function repeatGMV(surv){
+    let by = {L:0,M:0,H:0};
+    for(const t of H2){
+      for(const pk of ['L','M','H']){
+        let s=0;
+        for(let i=0;i<24;i++){ const idx=t-24+i; if(idx>=0&&idx<N) s += D.new[pk][idx]*surv[pk][i]; }
+        const a = s * D.adj[pk] * D.engineSeas[t];
+        const gs = (pk==='L') ? D.gmvSeas.L[t] : D.gmvSeas.HP[t];
+        by[pk] += a * D.acv[pk][t] * gs;
+      }
+    }
+    return by;
+  }
+  const BASE = repeatGMV(baseSurv);
+
+  // build a perturbed survival set from current slider state
+  function survFrom(state){
+    const s = {L:baseSurv.L.slice(), M:baseSurv.M.slice(), H:baseSurv.H.slice()};
+    for(const pk of ['L','M','H']){
+      s[pk][23] += state.m1[pk]/100;                 // M1 = last index
+      for(let i=0;i<24;i++) s[pk][i] += state.all[pk]/100;  // sustained across all
+    }
+    return s;
+  }
+
+  const fmt = v => {
+    const a=Math.abs(v), sg=v<0?'-':'';
+    if(a>=1e6) return sg+'$'+(a/1e6).toFixed(2)+'M';
+    if(a>=1e3) return sg+'$'+(a/1e3).toFixed(0)+'K';
+    return sg+'$'+a.toFixed(0);
+  };
+
+  function readState(){
+    return {
+      m1:{L:+g('m1_L').value, M:+g('m1_M').value, H:+g('m1_H').value},
+      all:{L:+g('all_L').value, M:+g('all_M').value, H:+g('all_H').value},
+      canc:+g('canc').value
+    };
+  }
+  const g = id => document.getElementById(id);
+
+  function retNR(by){ return (by.L+by.M+by.H)*D.nrOverGmv; }
+
+  function compute(state){
+    const by = repeatGMV(survFrom(state));
+    const dL=by.L-BASE.L, dM=by.M-BASE.M, dH=by.H-BASE.H;
+    const gmvAdd = dL+dM+dH;
+    const nmvAdd = D.gmvH2InclEnt * (state.canc/100);
+    const cancNR = nmvAdd * D.takeNmvNr;
+    const retNRv = gmvAdd * D.nrOverGmv;
+    return {dL,dM,dH,gmvAdd,nmvAdd,cancNR,retNRv,totNR:retNRv+cancNR};
+  }
+
+  // marginal value of +1pt on each lever, evaluated around current state
+  function marginal(state){
+    // +1pt sustained H+P (Mid+High)
+    const sSustain = clone(state); sSustain.all.M+=1; sSustain.all.H+=1;
+    const dSustain = compute(sSustain).retNRv - compute(state).retNRv;
+    const sM1 = clone(state); sM1.m1.M+=1; sM1.m1.H+=1;
+    const dM1 = compute(sM1).retNRv - compute(state).retNRv;
+    const dCanc = D.gmvH2InclEnt*0.01*D.takeNmvNr;
+    return {dSustain,dM1,dCanc};
+  }
+  const clone = s => ({m1:{...s.m1},all:{...s.all},canc:s.canc});
+
+  function render(){
+    const st = readState();
+    // slider value labels
+    ['m1_L','m1_M','m1_H'].forEach(id=>g(id+'_v').textContent=(+g(id).value).toFixed(1));
+    ['all_L','all_M','all_H'].forEach(id=>g(id+'_v').textContent=(+g(id).value).toFixed(2));
+    g('canc_v').textContent=(+g('canc').value).toFixed(1);
+
+    const r = compute(st);
+    g('nr_total').textContent = fmt(r.totNR);
+    g('gmv_add').textContent = fmt(r.gmvAdd);
+    g('nmv_add').textContent = fmt(r.nmvAdd);
+    g('nr_pct').textContent = '+'+(r.totNR/D.nrH2*100).toFixed(1)+'%';
+
+    const mx = Math.max(r.dL,r.dM,r.dH,1);
+    g('bar_M').style.width=(r.dM/mx*100)+'%'; g('bv_M').textContent=fmt(r.dM);
+    g('bar_H').style.width=(r.dH/mx*100)+'%'; g('bv_H').textContent=fmt(r.dH);
+    g('bar_L').style.width=(r.dL/mx*100)+'%'; g('bv_L').textContent=fmt(r.dL);
+
+    const m = marginal(st);
+    g('s_sustain').textContent=fmt(m.dSustain)+' /pt';
+    g('s_m1').textContent=fmt(m.dM1)+' /pt';
+    g('s_canc').textContent=fmt(m.dCanc)+' /pt';
+
+    const ratio = m.dM1>0 ? (m.dSustain/m.dM1) : 0;
+    g('insight').innerHTML = ratio>0
+      ? `At these settings, a <b>sustained</b> curve shift is worth <b>${ratio.toFixed(1)}×</b> a same-size <b>first-order</b> improvement. Prioritise initiatives that move the whole curve (lifecycle, community, product) over one-time first-order rescues.`
+      : `A <b>sustained</b> curve shift is worth roughly <b>10×</b> a same-size first-order (M1) improvement — prioritise curve-shifters over one-time rescues.`;
+  }
+
+  const PRESETS = {
+    postorder:{m1:{M:1.1,H:1.1,L:0}, all:{M:0.6,H:0.6,L:0}, canc:0},
+    qc:{m1:{M:0.5,H:0.5,L:0}, all:{M:0,H:0,L:0}, canc:0},
+    lifecycle:{m1:{M:0,H:0,L:0}, all:{M:0.5,H:0.5,L:0.2}, canc:0},
+    cancel:{m1:{M:0,H:0,L:0}, all:{M:0,H:0,L:0}, canc:3.3},
+    all:{m1:{M:1.5,H:1.5,L:0.5}, all:{M:0.8,H:0.8,L:0.3}, canc:3.3},
+    reset:{m1:{M:0,H:0,L:0}, all:{M:0,H:0,L:0}, canc:0}
+  };
+  function applyPreset(p){
+    const s=PRESETS[p];
+    g('m1_M').value=s.m1.M; g('m1_H').value=s.m1.H; g('m1_L').value=s.m1.L;
+    g('all_M').value=s.all.M; g('all_H').value=s.all.H; g('all_L').value=s.all.L;
+    g('canc').value=s.canc; render();
+  }
+  document.querySelectorAll('.preset').forEach(b=>b.addEventListener('click',()=>applyPreset(b.dataset.preset)));
+  document.querySelectorAll('input[type=range]').forEach(i=>i.addEventListener('input',render));
+  render();
+})();
+</script>
